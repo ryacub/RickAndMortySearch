@@ -35,7 +35,16 @@ class CharacterPagingSourceTest {
 
         assertEquals(listOf("rick" to 1), api.calls)
         assertEquals(
-            Character(1, "Rick 1", CharacterStatus.Alive, "Human", "https://img/1.jpeg"),
+            Character(
+                id = 1,
+                name = "Rick 1",
+                status = CharacterStatus.Alive,
+                species = "Human",
+                type = "",
+                origin = "Earth",
+                imageUrl = "https://img/1.jpeg",
+                created = "2017-11-04T18:48:46.250Z",
+            ),
             result.data.first(),
         )
         assertNull(result.prevKey)

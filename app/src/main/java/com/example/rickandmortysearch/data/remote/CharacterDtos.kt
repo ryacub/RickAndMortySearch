@@ -22,5 +22,13 @@ data class CharacterDto(
     val name: String,
     val status: String,
     val species: String,
+    val type: String,
+    val origin: OriginDto,
     val image: String,
+    val created: String,
+)
+
+@Serializable
+data class OriginDto(
+    val name: String,
 )

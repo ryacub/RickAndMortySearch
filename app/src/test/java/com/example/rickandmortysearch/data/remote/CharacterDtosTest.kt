@@ -17,11 +17,14 @@ class CharacterDtosTest {
               "info": {"count": 2, "pages": 1, "next": null, "prev": null},
               "results": [
                 {"id": 1, "name": "Rick Sanchez", "status": "Alive", "species": "Human",
-                 "gender": "Male", "origin": {"name": "Earth (C-137)", "url": ""},
+                 "type": "", "gender": "Male", "origin": {"name": "Earth (C-137)", "url": ""},
                  "image": "https://rickandmortyapi.com/api/character/avatar/1.jpeg",
-                 "episode": ["https://rickandmortyapi.com/api/episode/1"]},
+                 "episode": ["https://rickandmortyapi.com/api/episode/1"],
+                 "created": "2017-11-04T18:48:46.250Z"},
                 {"id": 8, "name": "Adjudicator Rick", "status": "unknown", "species": "Human",
-                 "image": "https://rickandmortyapi.com/api/character/avatar/8.jpeg"}
+                 "type": "", "origin": {"name": "unknown", "url": ""},
+                 "image": "https://rickandmortyapi.com/api/character/avatar/8.jpeg",
+                 "created": "2017-11-04T20:03:34.737Z"}
               ]
             }
         """.trimIndent()
@@ -32,5 +35,6 @@ class CharacterDtosTest {
         assertNull(page.info.next)
         assertEquals(listOf(CharacterStatus.Alive, CharacterStatus.Unknown), characters.map { it.status })
         assertEquals("https://rickandmortyapi.com/api/character/avatar/1.jpeg", characters[0].imageUrl)
+        assertEquals("Earth (C-137)", characters[0].origin)
     }
 }

@@ -7,4 +7,10 @@
     <string name="no_results">No characters match \"%1$s\"</string>
     <string name="load_failed">Couldn\'t load characters. Check your connection and try again.</string>
     <string name="retry">Retry</string>
+    <string name="back">Back</string>
+    <string name="species">Species</string>
+    <string name="status">Status</string>
+    <string name="origin">Origin</string>
+    <string name="type">Type</string>
+    <string name="created">Created</string>
 </resources>

@@ -7,7 +7,10 @@ data class Character(
     val name: String,
     val status: CharacterStatus,
     val species: String,
+    val type: String,
+    val origin: String,
     val imageUrl: String,
+    val created: String,
 )
 
 enum class CharacterStatus { Alive, Dead, Unknown }
@@ -21,5 +24,8 @@ fun CharacterDto.toCharacter() = Character(
         else -> CharacterStatus.Unknown
     },
     species = species,
+    type = type,
+    origin = origin.name,
     imageUrl = image,
+    created = created,
 )

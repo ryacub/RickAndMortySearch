@@ -37,6 +37,9 @@ class SearchViewModel(private val repository: CharacterRepository) : ViewModel()
     var queryText by mutableStateOf("")
         private set
 
+    var selectedCharacter by mutableStateOf<Character?>(null)
+        private set
+
     private val typedText = MutableStateFlow("")
 
     val searchQuery: StateFlow<String> = typedText
@@ -61,6 +64,14 @@ class SearchViewModel(private val repository: CharacterRepository) : ViewModel()
     fun onQueryTextChange(text: String) {
         queryText = text
         typedText.value = text
+    }
+
+    fun onCharacterClick(character: Character) {
+        selectedCharacter = character
+    }
+
+    fun onDetailClose() {
+        selectedCharacter = null
     }
 
     companion object {

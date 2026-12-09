@@ -3,6 +3,7 @@ package com.example.rickandmortysearch.data
 import com.example.rickandmortysearch.data.remote.CharacterApi
 import com.example.rickandmortysearch.data.remote.CharacterDto
 import com.example.rickandmortysearch.data.remote.CharacterPageDto
+import com.example.rickandmortysearch.data.remote.OriginDto
 import com.example.rickandmortysearch.data.remote.PageInfoDto
 
 class FakeCharacterApi(
@@ -18,5 +19,16 @@ class FakeCharacterApi(
 
 fun pageOf(vararg ids: Int, name: String = "Rick", hasNext: Boolean) = CharacterPageDto(
     info = PageInfoDto(count = 99, pages = 5, next = if (hasNext) "next" else null, prev = null),
-    results = ids.map { CharacterDto(it, "$name $it", "Alive", "Human", "https://img/$it.jpeg") },
+    results = ids.map {
+        CharacterDto(
+            id = it,
+            name = "$name $it",
+            status = "Alive",
+            species = "Human",
+            type = "",
+            origin = OriginDto("Earth"),
+            image = "https://img/$it.jpeg",
+            created = "2017-11-04T18:48:46.250Z",
+        )
+    },
 )

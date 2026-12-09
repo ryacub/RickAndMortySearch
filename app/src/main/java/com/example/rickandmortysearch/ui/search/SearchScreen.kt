@@ -1,5 +1,6 @@
 package com.example.rickandmortysearch.ui.search
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -19,8 +22,8 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -28,8 +31,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarState
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -48,16 +56,32 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.example.rickandmortysearch.R
 import com.example.rickandmortysearch.model.Character
+import com.example.rickandmortysearch.ui.detail.CharacterDetailScreen
 
 @Composable
 fun SearchScreen(viewModel: SearchViewModel = viewModel(factory = SearchViewModel.Factory)) {
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    SearchContent(
-        queryText = viewModel.queryText,
-        searchQuery = searchQuery,
-        onQueryTextChange = viewModel::onQueryTextChange,
-        characters = viewModel.characters.collectAsLazyPagingItems(),
-    )
+    val characters = viewModel.characters.collectAsLazyPagingItems()
+    val gridState = rememberLazyGridState()
+    val topBarState = rememberTopAppBarState()
+    val selectedCharacter = viewModel.selectedCharacter
+    if (selectedCharacter != null) {
+        BackHandler(onBack = viewModel::onDetailClose)
+        CharacterDetailScreen(
+            character = selectedCharacter,
+            onBack = viewModel::onDetailClose
+        )
+    } else {
+        SearchContent(
+            queryText = viewModel.queryText,
+            searchQuery = searchQuery,
+            onQueryTextChange = viewModel::onQueryTextChange,
+            onCharacterClick = viewModel::onCharacterClick,
+            characters = characters,
+            gridState = gridState,
+            topBarState = topBarState,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,11 +90,19 @@ fun SearchContent(
     queryText: String,
     searchQuery: String,
     onQueryTextChange: (String) -> Unit,
+    onCharacterClick: (Character) -> Unit,
     characters: LazyPagingItems<Character>,
+    gridState: LazyGridState,
+    topBarState: TopAppBarState,
     modifier: Modifier = Modifier,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
     val layoutDirection = LocalLayoutDirection.current
+    var imageRetryKey by remember { mutableIntStateOf(0) }
+    val retry = {
+        imageRetryKey++
+        characters.retry()
+    }
     val barColor = MaterialTheme.colorScheme.primaryContainer
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -109,7 +141,7 @@ fun SearchContent(
                 refresh is LoadState.Error -> CenteredMessage(
                     text = stringResource(R.string.load_failed),
                     modifier = messageModifier,
-                    onRetry = characters::retry,
+                    onRetry = retry,
                 )
 
                 refresh is LoadState.NotLoading && characters.itemCount == 0 -> CenteredMessage(
@@ -118,6 +150,7 @@ fun SearchContent(
                 )
 
                 else -> LazyVerticalGrid(
+                    state = gridState,
                     columns = GridCells.Adaptive(160.dp),
                     contentPadding = PaddingValues(
                         start = innerPadding.calculateStartPadding(layoutDirection) + 12.dp,
@@ -129,14 +162,20 @@ fun SearchContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(count = characters.itemCount, key = characters.itemKey { it.id }) { index ->
-                        characters[index]?.let { CharacterCard(it) }
+                        characters[index]?.let {
+                            CharacterCard(
+                                character = it,
+                                onClick = { onCharacterClick(it) },
+                                imageRetryKey = imageRetryKey,
+                            )
+                        }
                     }
                     val append = characters.loadState.append
                     if (append !is LoadState.NotLoading) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 if (append is LoadState.Error) {
-                                    TextButton(onClick = characters::retry) {
+                                    TextButton(onClick = retry) {
                                         Text(stringResource(R.string.retry))
                                     }
                                 } else {

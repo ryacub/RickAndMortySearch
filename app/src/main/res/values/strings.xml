@@ -3,4 +3,8 @@
     <string name="search_hint">Search characters</string>
     <string name="clear_search">Clear search</string>
     <string name="status_and_species">%1$s · %2$s</string>
+    <string name="search_prompt">Search for a Rick and Morty character</string>
+    <string name="no_results">No characters match \"%1$s\"</string>
+    <string name="load_failed">Couldn\'t load characters. Check your connection and try again.</string>
+    <string name="retry">Retry</string>
 </resources>

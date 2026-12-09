@@ -1,3 +1,6 @@
 <resources>
-    <string name="app_name">RickAndMortySearch</string>
+    <string name="app_name">Rick and Morty Search</string>
+    <string name="search_hint">Search characters</string>
+    <string name="clear_search">Clear search</string>
+    <string name="status_and_species">%1$s · %2$s</string>
 </resources>

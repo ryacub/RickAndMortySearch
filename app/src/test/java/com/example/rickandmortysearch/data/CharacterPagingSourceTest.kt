@@ -4,9 +4,6 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingSource.LoadResult
 import androidx.paging.testing.TestPager
 import com.example.rickandmortysearch.data.remote.CharacterApi
-import com.example.rickandmortysearch.data.remote.CharacterDto
-import com.example.rickandmortysearch.data.remote.CharacterPageDto
-import com.example.rickandmortysearch.data.remote.PageInfoDto
 import com.example.rickandmortysearch.model.Character
 import com.example.rickandmortysearch.model.CharacterStatus
 import kotlinx.coroutines.test.runTest
@@ -22,22 +19,6 @@ import retrofit2.Response
 import java.io.IOException
 
 class CharacterPagingSourceTest {
-
-    private class FakeCharacterApi(
-        private val respond: (name: String, page: Int) -> CharacterPageDto,
-    ) : CharacterApi {
-        val calls = mutableListOf<Pair<String, Int>>()
-
-        override suspend fun searchCharacters(name: String, page: Int): CharacterPageDto {
-            calls += name to page
-            return respond(name, page)
-        }
-    }
-
-    private fun pageOf(vararg ids: Int, hasNext: Boolean) = CharacterPageDto(
-        info = PageInfoDto(count = 99, pages = 5, next = if (hasNext) "next" else null, prev = null),
-        results = ids.map { CharacterDto(it, "Rick $it", "Alive", "Human", "https://img/$it.jpeg") },
-    )
 
     private fun httpError(code: Int) = HttpException(
         Response.error<Any>(code, """{"error":"There is nothing here"}""".toResponseBody()),

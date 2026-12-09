@@ -26,7 +26,6 @@ class CharacterPagingSource(
                 nextKey = if (response.info.next != null) page + 1 else null,
             )
         } catch (e: HttpException) {
-            // The API answers "no matches" and "page past the end" with 404.
             if (e.code() == 404) {
                 LoadResult.Page(data = emptyList(), prevKey = null, nextKey = null)
             } else {

@@ -7,15 +7,17 @@ import com.example.rickandmortysearch.data.pageOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModelTest {
@@ -34,42 +36,50 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `typing alone does not search`() = runTest {
-        viewModel.onQueryTextChange("rick")
-
-        assertEquals("rick", viewModel.queryText)
-        assertNull(viewModel.submittedQuery.value)
-        assertTrue(api.calls.isEmpty())
-    }
-
-    @Test
-    fun `blank input is ignored`() = runTest {
-        viewModel.onQueryTextChange("   ")
-        viewModel.onSearch()
-
-        assertNull(viewModel.submittedQuery.value)
-    }
-
-    @Test
-    fun `submitting trims the text and loads matching characters`() = runTest {
+    fun `typing searches the trimmed text after the debounce`() = runTest {
         viewModel.onQueryTextChange("  rick ")
-        viewModel.onSearch()
+        advanceTimeBy(299.milliseconds)
+        assertEquals("", viewModel.searchQuery.value)
 
+        advanceUntilIdle()
         val characters = viewModel.characters.asSnapshot()
 
-        assertEquals("rick", viewModel.submittedQuery.value)
+        assertEquals("  rick ", viewModel.queryText)
+        assertEquals("rick", viewModel.searchQuery.value)
         assertEquals(listOf("rick" to 1), api.calls)
         assertEquals(listOf("rick 1", "rick 2"), characters.map { it.name })
     }
 
     @Test
-    fun `a new search replaces the previous results`() = runTest {
+    fun `fast typing only searches the final text`() = runTest {
+        viewModel.onQueryTextChange("r")
+        advanceTimeBy(100.milliseconds)
+        viewModel.onQueryTextChange("ri")
+        advanceTimeBy(100.milliseconds)
         viewModel.onQueryTextChange("rick")
-        viewModel.onSearch()
+        advanceUntilIdle()
+        viewModel.characters.asSnapshot()
+
+        assertEquals(listOf("rick" to 1), api.calls)
+    }
+
+    @Test
+    fun `blank text does not search`() = runTest {
+        viewModel.onQueryTextChange("   ")
+        advanceUntilIdle()
+
+        assertEquals("", viewModel.searchQuery.value)
+        assertTrue(api.calls.isEmpty())
+    }
+
+    @Test
+    fun `changing the text replaces the previous results`() = runTest {
+        viewModel.onQueryTextChange("rick")
+        advanceUntilIdle()
         viewModel.characters.asSnapshot()
 
         viewModel.onQueryTextChange("morty")
-        viewModel.onSearch()
+        advanceUntilIdle()
         val characters = viewModel.characters.asSnapshot()
 
         assertEquals(listOf("morty 1", "morty 2"), characters.map { it.name })

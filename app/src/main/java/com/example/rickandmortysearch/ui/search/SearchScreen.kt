@@ -19,6 +19,7 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -50,12 +51,11 @@ import com.example.rickandmortysearch.model.Character
 
 @Composable
 fun SearchScreen(viewModel: SearchViewModel = viewModel(factory = SearchViewModel.Factory)) {
-    val submittedQuery by viewModel.submittedQuery.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     SearchContent(
         queryText = viewModel.queryText,
-        submittedQuery = submittedQuery,
+        searchQuery = searchQuery,
         onQueryTextChange = viewModel::onQueryTextChange,
-        onSearch = viewModel::onSearch,
         characters = viewModel.characters.collectAsLazyPagingItems(),
     )
 }
@@ -64,9 +64,8 @@ fun SearchScreen(viewModel: SearchViewModel = viewModel(factory = SearchViewMode
 @Composable
 fun SearchContent(
     queryText: String,
-    submittedQuery: String?,
+    searchQuery: String,
     onQueryTextChange: (String) -> Unit,
-    onSearch: () -> Unit,
     characters: LazyPagingItems<Character>,
     modifier: Modifier = Modifier,
 ) {
@@ -90,7 +89,6 @@ fun SearchContent(
                     SearchField(
                         text = queryText,
                         onTextChange = onQueryTextChange,
-                        onSearch = onSearch,
                         modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
                     )
                 }
@@ -101,53 +99,61 @@ fun SearchContent(
         val messageModifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
-        when {
-            submittedQuery == null -> CenteredMessage(
-                text = stringResource(R.string.search_prompt),
-                modifier = messageModifier,
-            )
+        Box(Modifier.fillMaxSize()) {
+            when {
+                searchQuery.isEmpty() -> CenteredMessage(
+                    text = stringResource(R.string.search_prompt),
+                    modifier = messageModifier,
+                )
 
-            refresh is LoadState.Loading -> Box(messageModifier, contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+                refresh is LoadState.Error -> CenteredMessage(
+                    text = stringResource(R.string.load_failed),
+                    modifier = messageModifier,
+                    onRetry = characters::retry,
+                )
 
-            refresh is LoadState.Error -> CenteredMessage(
-                text = stringResource(R.string.load_failed),
-                modifier = messageModifier,
-                onRetry = characters::retry,
-            )
+                refresh is LoadState.NotLoading && characters.itemCount == 0 -> CenteredMessage(
+                    text = stringResource(R.string.no_results, searchQuery),
+                    modifier = messageModifier,
+                )
 
-            characters.itemCount == 0 -> CenteredMessage(
-                text = stringResource(R.string.no_results, submittedQuery),
-                modifier = messageModifier,
-            )
-
-            else -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(160.dp),
-                contentPadding = PaddingValues(
-                    start = innerPadding.calculateStartPadding(layoutDirection) + 12.dp,
-                    end = innerPadding.calculateEndPadding(layoutDirection) + 12.dp,
-                    top = innerPadding.calculateTopPadding() + 12.dp,
-                    bottom = innerPadding.calculateBottomPadding() + 12.dp,
-                ),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(count = characters.itemCount, key = characters.itemKey { it.id }) { index ->
-                    characters[index]?.let { CharacterCard(it) }
-                }
-                val append = characters.loadState.append
-                if (append !is LoadState.NotLoading) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            if (append is LoadState.Error) {
-                                TextButton(onClick = characters::retry) { Text(stringResource(R.string.retry)) }
-                            } else {
-                                CircularProgressIndicator()
+                else -> LazyVerticalGrid(
+                    columns = GridCells.Adaptive(160.dp),
+                    contentPadding = PaddingValues(
+                        start = innerPadding.calculateStartPadding(layoutDirection) + 12.dp,
+                        end = innerPadding.calculateEndPadding(layoutDirection) + 12.dp,
+                        top = innerPadding.calculateTopPadding() + 12.dp,
+                        bottom = innerPadding.calculateBottomPadding() + 12.dp,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(count = characters.itemCount, key = characters.itemKey { it.id }) { index ->
+                        characters[index]?.let { CharacterCard(it) }
+                    }
+                    val append = characters.loadState.append
+                    if (append !is LoadState.NotLoading) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                if (append is LoadState.Error) {
+                                    TextButton(onClick = characters::retry) {
+                                        Text(stringResource(R.string.retry))
+                                    }
+                                } else {
+                                    CircularProgressIndicator()
+                                }
                             }
                         }
                     }
                 }
+            }
+            if (searchQuery.isNotEmpty() && refresh is LoadState.Loading) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = innerPadding.calculateTopPadding() + 4.dp)
+                        .padding(horizontal = 12.dp),
+                )
             }
         }
     }
@@ -182,7 +188,6 @@ private fun CenteredMessage(
 private fun SearchField(
     text: String,
     onTextChange: (String) -> Unit,
-    onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
@@ -195,15 +200,15 @@ private fun SearchField(
         trailingIcon = {
             if (text.isNotEmpty()) {
                 IconButton(onClick = { onTextChange("") }) {
-                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.clear_search))
+                    Icon(
+                        painterResource(R.drawable.ic_close),
+                        stringResource(R.string.clear_search)
+                    )
                 }
             }
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = {
-            onSearch()
-            focusManager.clearFocus()
-        }),
+        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
     )
 }

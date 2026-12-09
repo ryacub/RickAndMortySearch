@@ -14,34 +14,53 @@ import com.example.rickandmortysearch.RickAndMortyApp
 import com.example.rickandmortysearch.data.CharacterRepository
 import com.example.rickandmortysearch.model.Character
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlin.time.Duration.Companion.milliseconds
 
+private const val SEARCH_DEBOUNCE_MS = 300L
+
+@OptIn(
+    FlowPreview::class,
+    ExperimentalCoroutinesApi::class
+)
 class SearchViewModel(private val repository: CharacterRepository) : ViewModel() {
 
     var queryText by mutableStateOf("")
         private set
 
-    private val _submittedQuery = MutableStateFlow<String?>(null)
-    val submittedQuery: StateFlow<String?> = _submittedQuery.asStateFlow()
+    private val typedText = MutableStateFlow("")
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val characters: Flow<PagingData<Character>> = _submittedQuery
-        .filterNotNull()
-        .flatMapLatest { repository.search(it) }
+    val searchQuery: StateFlow<String> = typedText
+        .debounce(SEARCH_DEBOUNCE_MS.milliseconds)
+        .map { it.trim() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = ""
+        )
+
+    val characters: Flow<PagingData<Character>> = searchQuery
+        .flatMapLatest { query ->
+            if (query.isEmpty()) {
+                flowOf(PagingData.empty())
+            } else {
+                repository.search(query)
+            }
+        }
         .cachedIn(viewModelScope)
 
     fun onQueryTextChange(text: String) {
         queryText = text
-    }
-
-    fun onSearch() {
-        val query = queryText.trim()
-        if (query.isNotEmpty()) _submittedQuery.value = query
+        typedText.value = text
     }
 
     companion object {

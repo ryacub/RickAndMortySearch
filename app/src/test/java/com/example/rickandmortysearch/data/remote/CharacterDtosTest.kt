@@ -1,7 +1,6 @@
 package com.example.rickandmortysearch.data.remote
 
 import com.example.rickandmortysearch.model.CharacterStatus
-import com.example.rickandmortysearch.model.toCharacter
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

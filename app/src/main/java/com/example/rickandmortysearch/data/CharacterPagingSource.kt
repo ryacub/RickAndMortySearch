@@ -3,8 +3,8 @@ package com.example.rickandmortysearch.data
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.example.rickandmortysearch.data.remote.CharacterApi
+import com.example.rickandmortysearch.data.remote.toCharacter
 import com.example.rickandmortysearch.model.Character
-import com.example.rickandmortysearch.model.toCharacter
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.IOException

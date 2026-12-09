@@ -75,6 +75,21 @@ class CharacterPagingSourceTest {
     }
 
     @Test
+    fun `404 on a later page ends paging without an error`() = runTest {
+        val api = FakeCharacterApi { _, page ->
+            if (page == 1) pageOf(1, 2, hasNext = true) else throw httpError(404)
+        }
+        val pager = pagerFor(api)
+
+        pager.refresh()
+        val second = pager.append() as LoadResult.Page
+
+        assertEquals(listOf("rick" to 1, "rick" to 2), api.calls)
+        assertTrue(second.data.isEmpty())
+        assertNull(second.nextKey)
+    }
+
+    @Test
     fun `server error becomes an error result`() = runTest {
         val error = httpError(500)
         val api = FakeCharacterApi { _, _ -> throw error }

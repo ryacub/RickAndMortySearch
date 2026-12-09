@@ -4,6 +4,8 @@ import androidx.paging.testing.asSnapshot
 import com.example.rickandmortysearch.data.CharacterRepository
 import com.example.rickandmortysearch.data.FakeCharacterApi
 import com.example.rickandmortysearch.data.pageOf
+import com.example.rickandmortysearch.model.Character
+import com.example.rickandmortysearch.model.CharacterStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -14,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -70,6 +73,40 @@ class SearchViewModelTest {
 
         assertEquals("", viewModel.searchQuery.value)
         assertTrue(api.calls.isEmpty())
+    }
+
+    @Test
+    fun `clearing the text goes back to the empty query without searching`() = runTest {
+        viewModel.onQueryTextChange("rick")
+        advanceUntilIdle()
+        viewModel.characters.asSnapshot()
+
+        viewModel.onQueryTextChange("")
+        advanceUntilIdle()
+
+        assertEquals("", viewModel.searchQuery.value)
+        assertEquals(listOf("rick" to 1), api.calls)
+    }
+
+    @Test
+    fun `clicking a character opens it and closing clears it`() {
+        val character = Character(
+            id = 1,
+            name = "Rick Sanchez",
+            status = CharacterStatus.Alive,
+            species = "Human",
+            type = "",
+            origin = "Earth (C-137)",
+            imageUrl = "https://img/1.jpeg",
+            created = "2017-11-04T18:48:46.250Z",
+        )
+        assertNull(viewModel.selectedCharacter)
+
+        viewModel.onCharacterClick(character)
+        assertEquals(character, viewModel.selectedCharacter)
+
+        viewModel.onDetailClose()
+        assertNull(viewModel.selectedCharacter)
     }
 
     @Test

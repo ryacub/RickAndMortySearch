@@ -2,8 +2,10 @@ package com.example.rickandmortysearch
 
 import com.example.rickandmortysearch.data.CharacterRepository
 import com.example.rickandmortysearch.data.remote.CharacterApi
+import com.example.rickandmortysearch.data.remote.RateLimitInterceptor
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.create
@@ -14,9 +16,16 @@ class AppContainer {
 
     private val json = Json { ignoreUnknownKeys = true }
 
+    val httpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .addInterceptor(RateLimitInterceptor())
+            .build()
+    }
+
     private val characterApi: CharacterApi by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
+            .client(httpClient)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create()

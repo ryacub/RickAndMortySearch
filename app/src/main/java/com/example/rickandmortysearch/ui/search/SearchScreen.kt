@@ -19,7 +19,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -170,23 +169,20 @@ fun SearchContent(
                             )
                         }
                     }
-                    val append = characters.loadState.append
-                    if (append !is LoadState.NotLoading) {
+                    if (characters.loadState.append is LoadState.Error) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                if (append is LoadState.Error) {
-                                    TextButton(onClick = retry) {
-                                        Text(stringResource(R.string.retry))
-                                    }
-                                } else {
-                                    CircularProgressIndicator()
+                                TextButton(onClick = retry) {
+                                    Text(stringResource(R.string.retry))
                                 }
                             }
                         }
                     }
                 }
             }
-            if (searchQuery.isNotEmpty() && refresh is LoadState.Loading) {
+            val loading = refresh is LoadState.Loading ||
+                characters.loadState.append is LoadState.Loading
+            if (searchQuery.isNotEmpty() && loading) {
                 LinearProgressIndicator(
                     modifier = Modifier
                         .fillMaxWidth()
